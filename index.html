@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LooksMax AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --v:#a78bfa;--v2:#818cf8;--g:#34d399;--gold:#fbbf24;--or:#f97316;
+  --bg:#07070f;--card:rgba(255,255,255,.03);--bdr:rgba(255,255,255,.08);
+  --txt:#f8fafc;--muted:rgba(248,250,252,.45);--r:22px
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',sans-serif;
+  min-height:100vh;display:flex;justify-content:center;align-items:center;
+  padding:24px 16px;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-250px;left:-250px;width:700px;height:700px;
+  background:radial-gradient(circle,rgba(139,92,246,.14) 0%,transparent 65%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;bottom:-200px;right:-200px;width:600px;height:600px;
+  background:radial-gradient(circle,rgba(99,102,241,.1) 0%,transparent 65%);pointer-events:none;z-index:0}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:rgba(5,5,18,.93);backdrop-filter:blur(24px);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;
+  z-index:9999;opacity:0;pointer-events:none;transition:opacity .3s}
+#loader.on{opacity:1;pointer-events:all}
+.spin{width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.07);
+  border-top-color:var(--v);animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-txt{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:500;
+  color:var(--muted);letter-spacing:.06em}
+
+/* WRAP */
+.wrap{width:100%;max-width:430px;position:relative;z-index:1}
+
+/* HEADER */
+.hdr{text-align:center;margin-bottom:26px}
+.badge{display:inline-flex;align-items:center;gap:7px;background:rgba(139,92,246,.11);
+  border:1px solid rgba(139,92,246,.24);border-radius:100px;padding:5px 15px;
+  font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--v);margin-bottom:14px}
+.badge::before{content:'';width:5px;height:5px;background:var(--v);border-radius:50%;
+  box-shadow:0 0 7px var(--v);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.hdr h1{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:800;
+  letter-spacing:-.035em;line-height:1.13;
+  background:linear-gradient(140deg,#f8fafc 0%,#c4b5fd 55%,#818cf8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hdr p{font-size:13.5px;color:var(--muted);margin-top:8px;line-height:1.55}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);
+  padding:26px;backdrop-filter:blur(32px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.02),0 28px 70px rgba(0,0,0,.65),
+             inset 0 1px 0 rgba(255,255,255,.055)}
+
+/* UPLOAD */
+.up-zone{border:1.5px dashed var(--bdr);border-radius:15px;padding:26px 18px;
+  text-align:center;cursor:pointer;transition:border-color .2s,background .2s;
+  background:rgba(255,255,255,.012);user-select:none}
+.up-zone:hover,.up-zone.drag{border-color:var(--v);background:rgba(139,92,246,.06)}
+.up-icon{width:46px;height:46px;margin:0 auto 11px;background:rgba(139,92,246,.11);
+  border:1px solid rgba(139,92,246,.2);border-radius:13px;display:flex;
+  align-items:center;justify-content:center;font-size:21px}
+.up-title{font-family:'Space Grotesk',sans-serif;font-size:13.5px;font-weight:600;margin-bottom:3px}
+.up-sub{font-size:11.5px;color:var(--muted)}
+#fileInput{display:none}
+
+/* PREVIEW */
+.prev-wrap{position:relative;display:none}
+.prev-wrap img{width:100%;border-radius:13px;display:block;max-height:270px;object-fit:cover}
+.prev-chg{position:absolute;bottom:9px;right:9px;background:rgba(0,0,0,.72);
+  border:1px solid var(--bdr);color:#fff;font-size:12px;font-weight:500;
+  padding:5px 11px;border-radius:9px;cursor:pointer;backdrop-filter:blur(10px);
+  transition:background .2s;font-family:'Inter',sans-serif}
+.prev-chg:hover{background:rgba(139,92,246,.45)}
+
+/* BUTTONS */
+.btn{width:100%;padding:15px;margin-top:14px;border:none;border-radius:13px;
+  font-family:'Space Grotesk',sans-serif;font-size:14.5px;font-weight:700;
+  letter-spacing:.02em;cursor:pointer;transition:transform .2s,box-shadow .2s;
+  position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(140deg,rgba(255,255,255,.15) 0%,transparent 60%);
+  opacity:0;transition:opacity .2s}
+.btn:hover::after{opacity:1}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(0)}
+.btn-a{background:linear-gradient(135deg,#a78bfa,#818cf8);color:#fff;
+  box-shadow:0 4px 22px rgba(139,92,246,.38)}
+.btn-a:hover{box-shadow:0 8px 30px rgba(139,92,246,.5)}
+.btn-p{background:linear-gradient(135deg,#fbbf24,#f97316);color:#0e0800;
+  box-shadow:0 4px 22px rgba(251,191,36,.28)}
+.btn-p:hover{box-shadow:0 8px 30px rgba(251,191,36,.42)}
+.btn-inner{display:flex;align-items:center;justify-content:center;gap:7px}
+
+/* COUNTER */
+.uses-left{display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:11.5px;color:var(--muted);margin-top:9px}
+.uses-dot{width:5px;height:5px;background:var(--g);border-radius:50%;box-shadow:0 0 5px var(--g)}
+
+/* DIVIDER */
+.divider{display:none;align-items:center;gap:11px;margin:22px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bdr)}
+.divider span{font-size:10.5px;color:var(--muted);letter-spacing:.09em;
+  text-transform:uppercase;font-weight:500}
+
+/* RESULTS */
+.results{display:none}
+.results.on{display:block;animation:fup .45s ease both}
+@keyframes fup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* RING */
+.score-sec{display:flex;flex-direction:column;align-items:center;margin-bottom:22px}
+.ring-wrap{position:relative;width:140px;height:140px}
+.ring-wrap svg{transform:rotate(-90deg)}
+.rb{fill:none;stroke:rgba(255,255,255,.055);stroke-width:8}
+.rf{fill:none;stroke:url(#sg);stroke-width:8;stroke-linecap:round;
+  stroke-dasharray:352;stroke-dashoffset:352;
+  transition:stroke-dashoffset 1.3s cubic-bezier(.34,1.5,.64,1)}
+.ring-ctr{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+.score-n{font-family:'Space Grotesk',sans-serif;font-size:38px;font-weight:800;
+  background:linear-gradient(135deg,#f8fafc,#a78bfa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.score-lbl{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.1em;
+  text-transform:uppercase;margin-top:1px}
+
+/* TIER */
+.tier-wrap{margin-top:13px;display:inline-flex;align-items:center;gap:7px;
+  padding:7px 18px;border-radius:100px;border:1px solid;
+  font-family:'Space Grotesk',sans-serif;font-size:12.5px;font-weight:700;
+  letter-spacing:.09em;text-transform:uppercase;transition:all .4s}
+.t-green{color:var(--g);border-color:rgba(52,211,153,.28);background:rgba(52,211,153,.07)}
+.t-gold{color:var(--gold);border-color:rgba(251,191,36,.28);background:rgba(251,191,36,.07)}
+.t-purple{color:var(--v);border-color:rgba(167,139,250,.28);background:rgba(167,139,250,.07)}
+.t-white{color:var(--txt);border-color:var(--bdr);background:rgba(255,255,255,.04)}
+
+/* METRICS */
+.metrics{display:flex;flex-direction:column;gap:13px;margin-bottom:18px}
+.m-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.m-name{font-size:12.5px;font-weight:500;color:rgba(248,250,252,.8);
+  display:flex;align-items:center;gap:7px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--v)}
+.m-val{font-family:'Space Grotesk',sans-serif;font-size:12.5px;font-weight:700;color:var(--v)}
+.bar-t{height:5px;background:rgba(255,255,255,.055);border-radius:100px;overflow:hidden}
+.bar-f{height:100%;width:0%;border-radius:100px;
+  background:linear-gradient(90deg,var(--v2),var(--v));
+  box-shadow:0 0 10px rgba(167,139,250,.35);transition:width .9s cubic-bezier(.34,1.5,.64,1)}
+
+/* ADVICE */
+.advice{background:rgba(139,92,246,.065);border:1px solid rgba(139,92,246,.14);
+  border-radius:13px;padding:15px;margin-bottom:18px;display:none}
+.advice-h{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;
+  color:var(--v);letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.advice p{font-size:12.5px;color:rgba(248,250,252,.68);line-height:1.6}
+
+/* FOOTER */
+.foot{text-align:center;margin-top:18px;font-size:11.5px;color:rgba(248,250,252,.17)}
+
+/* TOAST */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(12px);
+  background:rgba(20,20,40,.9);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.1);border-radius:100px;
+  padding:10px 20px;font-size:12.5px;color:var(--txt);z-index:9998;
+  opacity:0;transition:all .28s;font-family:'Inter',sans-serif;
+  white-space:nowrap;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* PRO MODAL */
+.overlay{position:fixed;inset:0;background:rgba(3,3,14,.87);backdrop-filter:blur(18px);
+  z-index:500;display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.on{opacity:1;pointer-events:all}
+.sheet{width:100%;max-width:480px;max-height:90vh;overflow-y:auto;
+  background:#0c0c1c;border:1px solid rgba(255,255,255,.07);border-bottom:none;
+  border-radius:26px 26px 0 0;padding-bottom:44px;
+  transform:translateY(100%);transition:transform .38s cubic-bezier(.34,1.15,.64,1);
+  scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.overlay.on .sheet{transform:translateY(0)}
+.handle{width:34px;height:4px;background:rgba(255,255,255,.11);
+  border-radius:100px;margin:13px auto 0}
+.sh-close{position:absolute;top:16px;right:18px;width:30px;height:30px;
+  background:rgba(255,255,255,.055);border:1px solid var(--bdr);border-radius:50%;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--muted);transition:all .2s;font-family:'Inter',sans-serif}
+.sh-close:hover{background:rgba(255,255,255,.1);color:#fff}
+.m-hdr{text-align:center;padding:26px 22px 0;position:relative}
+.m-eyebrow{display:inline-flex;align-items:center;gap:6px;
+  background:linear-gradient(135deg,rgba(251,191,36,.11),rgba(249,115,22,.09));
+  border:1px solid rgba(251,191,36,.23);border-radius:100px;padding:5px 13px;
+  font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:12px}
+.m-title{font-family:'Space Grotesk',sans-serif;font-size:25px;font-weight:800;
+  letter-spacing:-.025em;line-height:1.2;margin-bottom:7px;
+  background:linear-gradient(135deg,#fff 0%,#fbbf24 50%,#f97316 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.m-sub{font-size:13px;color:var(--muted);line-height:1.5}
+.billing{display:flex;align-items:center;gap:4px;margin:18px 22px 0;
+  background:rgba(255,255,255,.035);border:1px solid var(--bdr);
+  border-radius:11px;padding:4px}
+.tbtn{flex:1;padding:8px 10px;border:none;border-radius:8px;
+  font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .2s;color:var(--muted);background:transparent}
+.tbtn.on{background:rgba(251,191,36,.11);color:var(--gold);border:1px solid rgba(251,191,36,.2)}
+.save{font-size:9.5px;background:rgba(52,211,153,.14);color:var(--g);
+  border-radius:5px;padding:2px 5px;margin-left:3px;font-weight:700}
+.plans{display:flex;flex-direction:column;gap:11px;padding:18px 18px 0}
+.plan{border:1px solid var(--bdr);border-radius:17px;padding:19px;
+  background:rgba(255,255,255,.018);position:relative;
+  transition:border-color .2s,background .2s}
+.plan:hover{border-color:rgba(167,139,250,.27);background:rgba(139,92,246,.035)}
+.plan.feat{background:linear-gradient(145deg,rgba(251,191,36,.055),rgba(249,115,22,.035));
+  border-color:rgba(251,191,36,.28);
+  box-shadow:0 0 36px rgba(251,191,36,.06),inset 0 1px 0 rgba(251,191,36,.09)}
+.plan.feat:hover{border-color:rgba(251,191,36,.45)}
+.pop{position:absolute;top:-1px;right:16px;
+  background:linear-gradient(135deg,#fbbf24,#f97316);
+  color:#0e0800;font-family:'Space Grotesk',sans-serif;
+  font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:3px 11px;border-radius:0 0 9px 9px}
+.p-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:13px}
+.p-name{font-family:'Space Grotesk',sans-serif;font-size:15.5px;font-weight:700}
+.p-desc{font-size:11.5px;color:var(--muted);margin-top:2px}
+.p-pr{text-align:right}
+.price{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;
+  background:linear-gradient(135deg,#fbbf24,#f97316);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.price.free{background:none;-webkit-text-fill-color:var(--muted)}
+.price.purp{background:linear-gradient(135deg,#a78bfa,#818cf8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.per{font-size:11px;color:var(--muted);margin-top:1px}
+.old{font-size:11.5px;color:var(--muted);text-decoration:line-through;margin-bottom:1px}
+.feats{display:flex;flex-direction:column;gap:6px;margin-bottom:15px}
+.fi{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.fi .ic{font-size:12px;width:17px;flex-shrink:0}
+.fi .ft{color:rgba(248,250,252,.8)}
+.fi.lock .ft{color:var(--muted);opacity:.5}
+.pbtn{width:100%;padding:12px;border:none;border-radius:11px;
+  font-family:'Space Grotesk',sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;transition:all .22s}
+.pbtn.gold{background:linear-gradient(135deg,#fbbf24,#f97316);color:#0e0800;
+  box-shadow:0 3px 18px rgba(251,191,36,.28)}
+.pbtn.gold:hover{transform:translateY(-1px);box-shadow:0 7px 24px rgba(251,191,36,.4)}
+.pbtn.purp{background:linear-gradient(135deg,#a78bfa,#818cf8);color:#fff;
+  box-shadow:0 3px 18px rgba(139,92,246,.28)}
+.pbtn.purp:hover{transform:translateY(-1px);box-shadow:0 7px 24px rgba(139,92,246,.4)}
+.pbtn.outline{background:transparent;color:var(--muted);border:1px solid var(--bdr)}
+.pbtn.outline:hover{border-color:rgba(167,139,250,.35);color:var(--v)}
+.g-sec{padding:24px 18px 0}
+.g-hdr{font-family:'Space Grotesk',sans-serif;font-size:17.5px;font-weight:800;
+  letter-spacing:-.02em;margin-bottom:5px}
+.g-sub{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+.g-grid{display:flex;flex-direction:column;gap:8px}
+.g-item{display:flex;align-items:flex-start;gap:11px;
+  background:rgba(255,255,255,.022);border:1px solid var(--bdr);
+  border-radius:13px;padding:13px;cursor:pointer;
+  transition:border-color .2s,background .2s;position:relative}
+.g-item:hover:not(.locked){border-color:rgba(167,139,250,.22);background:rgba(139,92,246,.04)}
+.g-item.locked{opacity:.5;cursor:default}
+.g-emoji{width:36px;height:36px;flex-shrink:0;background:rgba(255,255,255,.035);
+  border:1px solid var(--bdr);border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:17px}
+.g-info{flex:1;min-width:0}
+.g-title{font-family:'Space Grotesk',sans-serif;font-size:12.5px;font-weight:700;
+  margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-desc{font-size:11px;color:var(--muted);line-height:1.4}
+.g-tag{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  padding:2px 7px;border-radius:5px;align-self:flex-start;flex-shrink:0;margin-top:1px}
+.tag-free{background:rgba(52,211,153,.1);color:var(--g);border:1px solid rgba(52,211,153,.18)}
+.tag-pro{background:rgba(251,191,36,.1);color:var(--gold);border:1px solid rgba(251,191,36,.18)}
+.lock-ic{position:absolute;top:11px;right:11px;font-size:11px;opacity:.35}
+
+/* GUIDE DETAIL */
+.g-overlay{position:fixed;inset:0;background:rgba(3,3,14,.92);backdrop-filter:blur(22px);
+  z-index:600;display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .28s}
+.g-overlay.on{opacity:1;pointer-events:all}
+.g-sheet{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;
+  background:#0c0c1c;border:1px solid rgba(255,255,255,.07);border-bottom:none;
+  border-radius:26px 26px 0 0;padding-bottom:50px;
+  transform:translateY(100%);transition:transform .38s cubic-bezier(.34,1.15,.64,1);
+  scrollbar-width:none}
+.g-sheet::-webkit-scrollbar{display:none}
+.g-overlay.on .g-sheet{transform:translateY(0)}
+.g-handle{width:34px;height:4px;background:rgba(255,255,255,.11);
+  border-radius:100px;margin:13px auto 0}
+.g-inner{padding:20px 20px 0}
+.g-s-emoji{font-size:38px;margin-bottom:11px}
+.g-s-title{font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:800;
+  letter-spacing:-.02em;margin-bottom:7px}
+.g-s-intro{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:18px}
+.g-step{display:flex;gap:11px;margin-bottom:14px;align-items:flex-start}
+.step-num{width:25px;height:25px;flex-shrink:0;background:rgba(139,92,246,.14);
+  border:1px solid rgba(139,92,246,.24);border-radius:7px;display:flex;
+  align-items:center;justify-content:center;
+  font-family:'Space Grotesk',sans-serif;font-size:11.5px;font-weight:700;color:var(--v)}
+.step-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;margin-bottom:2px}
+.step-txt{font-size:12px;color:var(--muted);line-height:1.5}
+.g-tip{background:rgba(52,211,153,.055);border:1px solid rgba(52,211,153,.13);
+  border-radius:11px;padding:13px;margin-top:14px}
+.g-tip-h{font-family:'Space Grotesk',sans-serif;font-size:10.5px;font-weight:700;
+  color:var(--g);letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}
+.g-tip p{font-size:12px;color:rgba(248,250,252,.68);line-height:1.5}
+.g-close-btn{display:block;width:calc(100% - 40px);margin:14px 20px 0;padding:13px;
+  border:1px solid var(--bdr);border-radius:12px;
+  font-family:'Space Grotesk',sans-serif;font-size:13.5px;font-weight:700;
+  cursor:pointer;background:rgba(255,255,255,.05);color:var(--muted);transition:all .2s}
+.g-close-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spin"></div><div class="loader-txt">AI Analyzing Face…</div></div>
+<div id="toast"></div>
+
+<div class="wrap">
+  <div class="hdr">
+    <div class="badge">AI-Powered</div>
+    <h1>LooksMax<br>Analysis</h1>
+    <p>Upload your photo — our AI rates your looks<br>and gives personalised advice</p>
+  </div>
+  <div class="card">
+    <div class="up-zone" id="upZone">
+      <div class="up-icon">&#128248;</div>
+      <div class="up-title">Tap to choose photo</div>
+      <div class="up-sub">JPG &middot; PNG &middot; WEBP &middot; up to 10 MB</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+    <div class="prev-wrap" id="prevWrap">
+      <img id="prevImg" alt="">
+      <button class="prev-chg" id="prevChg">&#9998; Change</button>
+    </div>
+    <button class="btn btn-a" id="analyzeBtn">&#10022; &nbsp;Analyze My Looks</button>
+    <div class="uses-left"><span class="uses-dot"></span><span id="usesText">2 free analyses remaining</span></div>
+    <div class="divider" id="divider"><span>Your Results</span></div>
+    <div class="results" id="results">
+      <div class="score-sec">
+        <div class="ring-wrap">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <defs>
+              <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#818cf8"/>
+                <stop offset="100%" style="stop-color:#a78bfa"/>
+              </linearGradient>
+            </defs>
+            <circle class="rb" cx="70" cy="70" r="56"/>
+            <circle class="rf" id="ring" cx="70" cy="70" r="56"/>
+          </svg>
+          <div class="ring-ctr">
+            <div class="score-n" id="scoreN">0.0</div>
+            <div class="score-lbl">/ 10</div>
+          </div>
+        </div>
+        <div class="tier-wrap t-white" id="tierEl">&mdash;</div>
+      </div>
+      <div class="metrics">
+        <div>
+          <div class="m-top">
+            <div class="m-name"><span class="dot"></span>Jawline</div>
+            <div class="m-val" id="jawV">&mdash;</div>
+          </div>
+          <div class="bar-t"><div class="bar-f" id="jawB"></div></div>
+        </div>
+        <div>
+          <div class="m-top">
+            <div class="m-name"><span class="dot" style="background:#818cf8"></span>Eye Area</div>
+            <div class="m-val" id="eyeV">&mdash;</div>
+          </div>
+          <div class="bar-t"><div class="bar-f" id="eyeB" style="background:linear-gradient(90deg,#6366f1,#818cf8)"></div></div>
+        </div>
+        <div>
+          <div class="m-top">
+            <div class="m-name"><span class="dot" style="background:#34d399"></span>Harmony</div>
+            <div class="m-val" id="harV">&mdash;</div>
+          </div>
+          <div class="bar-t"><div class="bar-f" id="harB" style="background:linear-gradient(90deg,#10b981,#34d399)"></div></div>
+        </div>
+      </div>
+      <div class="advice" id="adviceBox">
+        <div class="advice-h">&#10022; &nbsp;AI Recommendation</div>
+        <p id="adviceP"></p>
+      </div>
+      <button class="btn btn-p" id="proBtn">
+        <div class="btn-inner"><span>&#9889;</span><span>Upgrade to PRO &mdash; Unlock Full Report</span></div>
+      </button>
+    </div>
+  </div>
+  <div class="foot">Powered by LooksMax AI &middot; For entertainment only</div>
+</div>
+
+<!-- PRO MODAL -->
+<div class="overlay" id="proOverlay">
+  <div class="sheet" id="proSheet">
+    <div class="handle"></div>
+    <div class="m-hdr">
+      <button class="sh-close" id="proClose">&#x2715;</button>
+      <div class="m-eyebrow">&#9889; Upgrade</div>
+      <div class="m-title">Unlock Your Full<br>Potential</div>
+      <div class="m-sub">Unlimited analyses, 10+ metrics,<br>personalized guides &amp; full AI report</div>
+    </div>
+    <div class="billing">
+      <button class="tbtn on" data-plan="monthly">Monthly</button>
+      <button class="tbtn" data-plan="annual">Annual <span class="save">&ndash;40%</span></button>
+      <button class="tbtn" data-plan="lifetime">Lifetime</button>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <div class="p-top">
+          <div><div class="p-name">Free</div><div class="p-desc">Get started, no card</div></div>
+          <div class="p-pr"><div class="price free">$0</div><div class="per">forever</div></div>
+        </div>
+        <div class="feats">
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">2 face analyses</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Basic score (3 metrics)</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Tier classification</span></div>
+          <div class="fi lock"><span class="ic">&#128274;</span><span class="ft">Full 10-metric breakdown</span></div>
+          <div class="fi lock"><span class="ic">&#128274;</span><span class="ft">PRO Guides (12+)</span></div>
+          <div class="fi lock"><span class="ic">&#128274;</span><span class="ft">AI improvement plan</span></div>
+        </div>
+        <button class="pbtn outline" id="stayFreeBtn">Current Plan</button>
+      </div>
+      <div class="plan feat">
+        <div class="pop">&#9889; Most Popular</div>
+        <div class="p-top">
+          <div><div class="p-name" style="color:var(--gold)">PRO</div><div class="p-desc">Everything to max out</div></div>
+          <div class="p-pr"><div class="old" id="proOld"></div><div class="price" id="proPrice">$4.99</div><div class="per" id="proPer">per month</div></div>
+        </div>
+        <div class="feats">
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Unlimited analyses</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Full 10-metric breakdown</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">12+ detailed PRO Guides</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">AI-written improvement plan</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Photo history &amp; comparison</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Priority support</span></div>
+        </div>
+        <button class="pbtn gold" id="buyProBtn">Get PRO Now &rarr;</button>
+      </div>
+      <div class="plan" style="border-color:rgba(167,139,250,.2)">
+        <div class="p-top">
+          <div><div class="p-name" style="color:var(--v)">Elite</div><div class="p-desc">PRO + personal coaching</div></div>
+          <div class="p-pr"><div class="old" id="elOld"></div><div class="price purp" id="elPrice">$14.99</div><div class="per" id="elPer">per month</div></div>
+        </div>
+        <div class="feats">
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Everything in PRO</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Monthly 1-on-1 review call</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Custom routine PDF</span></div>
+          <div class="fi"><span class="ic">&#9989;</span><span class="ft">Exclusive Elite community</span></div>
+        </div>
+        <button class="pbtn purp" id="buyEliteBtn">Get Elite &rarr;</button>
+      </div>
+    </div>
+    <div class="g-sec">
+      <div class="g-hdr">&#128218; PRO Guides</div>
+      <div class="g-sub">Science-backed guides to maximise your looks</div>
+      <div class="g-grid" id="guidesGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE DETAIL -->
+<div class="g-overlay" id="gOverlay">
+  <div class="g-sheet">
+    <div class="g-handle"></div>
+    <div class="g-inner" id="gContent"></div>
+    <button class="g-close-btn" id="gCloseBtn">Close Guide</button>
+  </div>
+</div>
+
+<script>
+var $ = function(id){return document.getElementById(id)};
+
+var uid = localStorage.getItem('uid');
+if(!uid){uid=Math.random().toString(36).substring(7);localStorage.setItem('uid',uid);}
+
+var currentFile = null;
+var usesLeft = Math.max(0, parseInt(localStorage.getItem('uses_'+uid)||'2'));
+
+function updateCounter(){
+  $('usesText').textContent = usesLeft>0
+    ? usesLeft+' free analys'+(usesLeft===1?'is':'es')+' remaining'
+    : '0 free analyses — upgrade for more';
+}
+updateCounter();
+
+function toast(msg){
+  var el=$('toast');el.textContent=msg;el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show');},2600);
+}
+
+/* upload */
+$('upZone').addEventListener('click',function(){$('fileInput').click();});
+$('upZone').addEventListener('dragover',function(e){e.preventDefault();$('upZone').classList.add('drag');});
+$('upZone').addEventListener('dragleave',function(){$('upZone').classList.remove('drag');});
+$('upZone').addEventListener('drop',function(e){
+  e.preventDefault();$('upZone').classList.remove('drag');
+  var f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/'))setFile(f);
+});
+$('fileInput').addEventListener('change',function(){
+  if($('fileInput').files[0])setFile($('fileInput').files[0]);
+});
+
+function setFile(f){
+  currentFile=f;
+  $('prevImg').src=URL.createObjectURL(f);
+  $('upZone').style.display='none';
+  $('prevWrap').style.display='block';
+}
+
+$('prevChg').addEventListener('click',function(){
+  $('upZone').style.display='block';
+  $('prevWrap').style.display='none';
+  $('fileInput').value='';
+  currentFile=null;
+  $('results').classList.remove('on');
+  $('divider').style.display='none';
+});
+
+/* analyze */
+$('analyzeBtn').addEventListener('click',analyze);
+
+function analyze(){
+  if(!currentFile){toast('📸 Please upload a photo first');return;}
+  if(usesLeft<=0){openPro();return;}
+  $('loader').classList.add('on');
+
+  var ctrl=new AbortController();
+  var t=setTimeout(function(){ctrl.abort();},3500);
+
+  fetch('/limit/'+uid,{signal:ctrl.signal})
+    .then(function(r){clearTimeout(t);return r.json();})
+    .then(function(lim){
+      if(!lim.allowed){$('loader').classList.remove('on');openPro();return;}
+      var form=new FormData();
+      form.append('file',currentFile);form.append('uid',uid);
+      var c2=new AbortController();
+      var t2=setTimeout(function(){c2.abort();},9000);
+      return fetch('/api/analyze',{method:'POST',body:form,signal:c2.signal})
+        .then(function(r){clearTimeout(t2);return r.json();});
+    })
+    .then(function(data){
+      $('loader').classList.remove('on');
+      usesLeft=Math.max(0,usesLeft-1);
+      localStorage.setItem('uses_'+uid,usesLeft);
+      updateCounter();
+      showResults(data);
+    })
+    .catch(function(){
+      /* DEMO MODE */
+      setTimeout(function(){
+        $('loader').classList.remove('on');
+        usesLeft=Math.max(0,usesLeft-1);
+        localStorage.setItem('uses_'+uid,usesLeft);
+        updateCounter();
+        showResults(mockAnalyze());
+      },1700);
+    });
+}
+
+function mockAnalyze(){
+  var jaw=parseFloat((Math.random()*3.5+5.5).toFixed(1));
+  var eyes=parseFloat((Math.random()*3.5+5.5).toFixed(1));
+  var score=parseFloat(((jaw+eyes)/2*0.97).toFixed(1));
+  var tips=[];
+  if(jaw<6.5)tips.push('Work on jawline definition — mewing and jaw exercises can help significantly.');
+  if(eyes<6.5)tips.push('Focus on periorbital care — reduce puffiness and improve the under-eye area.');
+  if(score>7.5)tips.push('Strong genetics. Focus on maintaining and optimising what you have.');
+  if(score<5)tips.push('Focus on skin, grooming, and reducing body fat. Massive potential for improvement.');
+  return{score:score,jaw:jaw,eyes:eyes,tier:getTier(score),
+    advice:tips.join(' ')||'Stay consistent with skincare and body composition for the best results.'};
+}
+
+function getTier(s){
+  if(s<3)return'Sub 3';if(s<5)return'Sub 5';if(s<6)return'LTN';
+  if(s<7)return'MTN';if(s<8)return'HTN';if(s<8.5)return'CHADLITE';
+  if(s<9)return'CHAD';if(s<9.5)return'ADAMLITE';return'TRUE ADAM';
+}
+
+function showResults(d){
+  $('divider').style.display='flex';
+  $('results').classList.add('on');
+  var sc=parseFloat(d.score);
+  animateRing(sc);animateNum(sc);setTier(d.tier||getTier(sc));
+  var jaw=parseFloat(d.jaw)||parseFloat((Math.random()*3+5.5).toFixed(1));
+  var eyes=parseFloat(d.eyes)||parseFloat((Math.random()*3+5.5).toFixed(1));
+  setBar('jawB','jawV',jaw);setBar('eyeB','eyeV',eyes);setBar('harB','harV',sc);
+  if(d.advice){$('adviceP').textContent=d.advice;$('adviceBox').style.display='block';}
+  setTimeout(function(){$('results').scrollIntoView({behavior:'smooth',block:'nearest'});},120);
+}
+function animateRing(sc){$('ring').style.strokeDashoffset=352-sc/10*352;}
+function animateNum(sc){
+  var el=$('scoreN');var c=0;var step=sc/55;
+  var iv=setInterval(function(){c=Math.min(c+step,sc);el.textContent=c.toFixed(1);if(c>=sc)clearInterval(iv);},16);
+}
+function setBar(bi,vi,val){
+  setTimeout(function(){$(bi).style.width=(val*10)+'%';$(vi).textContent=val.toFixed(1);},200);
+}
+function setTier(t){
+  var el=$('tierEl');el.textContent=t;el.className='tier-wrap';
+  if(t.indexOf('ADAM')>-1)el.classList.add('t-gold');
+  else if(t.indexOf('CHAD')>-1)el.classList.add('t-green');
+  else if(/HTN|LTN|MTN/.test(t))el.classList.add('t-purple');
+  else el.classList.add('t-white');
+}
+
+/* pro modal */
+function openPro(){$('proOverlay').classList.add('on');document.body.style.overflow='hidden';}
+function closePro(){$('proOverlay').classList.remove('on');document.body.style.overflow='';}
+$('proBtn').addEventListener('click',openPro);
+$('proClose').addEventListener('click',closePro);
+$('stayFreeBtn').addEventListener('click',closePro);
+$('proOverlay').addEventListener('click',function(e){if(e.target===$('proOverlay'))closePro();});
+
+var PR={
+  monthly:{pp:'$4.99',po:'',pper:'per month',ep:'$14.99',eo:'',eper:'per month'},
+  annual:{pp:'$2.99',po:'$4.99',pper:'per month',ep:'$8.99',eo:'$14.99',eper:'per month'},
+  lifetime:{pp:'$29',po:'$59',pper:'one-time',ep:'$79',eo:'$159',eper:'one-time'}
+};
+document.querySelectorAll('.tbtn').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('.tbtn').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    var p=PR[b.dataset.plan];
+    $('proPrice').textContent=p.pp;$('proOld').textContent=p.po;$('proPer').textContent=p.pper;
+    $('elPrice').textContent=p.ep;$('elOld').textContent=p.eo;$('elPer').textContent=p.eper;
+  });
+});
+
+function pay(){window.open('https://t.me/CryptoBot?start=pay_'+uid);}
+$('buyProBtn').addEventListener('click',pay);
+$('buyEliteBtn').addEventListener('click',pay);
+
+/* guides */
+var GUIDES=[
+  {id:1,free:true,emoji:'🪨',title:'Mewing & Tongue Posture',desc:'Redefine your jawline in 90 days',
+   intro:'Mewing involves correct tongue posture against the palate. Consistent practice can reshape the midface and improve jawline definition over months.',
+   steps:[{t:'Rest tongue on palate',d:'Entire tongue flat against the roof — not just the tip. Should feel like a suction cup.'},{t:'Teeth lightly together, lips sealed',d:'Keep teeth almost touching (not clenched) and lips sealed at all times when not eating.'},{t:'Chew hard food daily',d:'Falim gum, raw carrots — chew bilaterally for 20-30 min to develop masseter muscles.'},{t:'Hard mew practice',d:'Apply upward pressure with back third of the tongue for 3x5 min daily.'}],
+   tip:'Results take 6-18 months. Take monthly photos from the same angle to track progress.'},
+  {id:2,free:true,emoji:'🌿',title:'Skincare Routine',desc:'Clear, glass skin morning & night',
+   intro:'A consistent skincare routine is one of the fastest ways to improve attractiveness. Clear skin raises facial rating by 1-2 points.',
+   steps:[{t:'Morning: Cleanser + SPF',d:'Gentle gel cleanser then SPF 30-50. Sun damage ages skin faster than almost anything.'},{t:'Night: Double cleanse',d:'Oil cleanser first, then water-based. Prevents clogged pores.'},{t:'Retinol 2-3x per week',d:'Start at 0.025%. Speeds cell turnover, reduces hyperpigmentation.'},{t:'Niacinamide 10% daily',d:'Apply after toner. Reduces pore size, evens skin tone, regulates sebum.'}],
+   tip:'The single most impactful product is sunscreen. Use it every day, even indoors near windows.'},
+  {id:3,free:false,emoji:'👁',title:'Hunter Eyes Guide',desc:'Deep-set, hooded look for intensity',
+   intro:'Hunter eyes are one of the highest-rated facial features. Non-surgical techniques can help create this appearance.',
+   steps:[{t:'Sleep face-up',d:'Face-down sleeping causes puffiness and orbital pressure.'},{t:'Reduce body fat',d:'Getting to 10-13% reduces periorbital fat, making eyes appear more sunken.'},{t:'Cold compress morning',d:'Cold spoons for 2 min. Constricts blood vessels and reduces puffiness.'},{t:'Eyelid tape',d:'Creates the hooded look instantly for photos.'}],
+   tip:'Hard light from slightly above creates shadow that mimics the hunter-eye look in photos.'},
+  {id:4,free:false,emoji:'✂️',title:'Haircut for Face Shape',desc:'Right cut adds structure & ratio',
+   intro:'Your haircut can add or subtract perceived jaw width, forehead height, and facial ratio.',
+   steps:[{t:'Identify face shape',d:'Square: equal width/height, strong jaw. Oval: ideal. Round: soft jaw. Oblong: long & narrow.'},{t:'Square face',d:'Textured crops, side parts, faded sides.'},{t:'Oval face',d:'Almost anything works. Mid-fades, slick backs.'},{t:'Round face',d:'Taper fade with volume on top. Avoid buzz cuts.'}],
+   tip:'Get a fresh cut 3-5 days before any important event.'},
+  {id:5,free:false,emoji:'🧔',title:'Beard Shaping Guide',desc:'Frame your face with precision',
+   intro:'A well-shaped beard can add jawline definition and increase perceived masculinity.',
+   steps:[{t:'Define neckline',d:'1-1.5 fingers above Adam\'s apple. Everything below gets trimmed.'},{t:'Keep cheek line natural',d:'Don\'t shave too low — makes the face look shorter.'},{t:'Fade the edges',d:'1-guard along borders for natural fade.'},{t:'Beard oil daily',d:'3-5 drops of jojoba or argan oil after showering.'}],
+   tip:'Light stubble (3-4mm) is rated most attractive across multiple studies.'},
+  {id:6,free:false,emoji:'💪',title:'Jawline Training',desc:'Sharpen your jaw with targeted work',
+   intro:'The masseter muscles define jaw width. Like any muscle, they respond to progressive overload.',
+   steps:[{t:'Falim gum protocol',d:'2 pieces for 20 min after every meal. Progressive resistance for masseter.'},{t:'Jaw exerciser',d:'40-60% max resistance, 3x20 reps. Increase progressively.'},{t:'Neck training',d:'Neck plate raises, lateral iso holds.'},{t:'Reduce body fat',d:'Below 12% the masseter becomes visible and jaw angle sharpens.'}],
+   tip:'Results visible at 3 months of consistent training.'},
+  {id:7,free:false,emoji:'🏃',title:'Body Fat % for Face',desc:'The fastest face improvement',
+   intro:'Facial fat loss is one of the most dramatic improvements possible. 20% to 12% body fat can add 2-3 rating points.',
+   steps:[{t:'Target 10-13% males',d:'Below 15% jawline starts showing. Below 12% cheekbones emerge.'},{t:'500 kcal deficit daily',d:'0.5 kg fat loss per week. Prioritize protein (2g/kg).'},{t:'Zone 2 cardio',d:'5x30 min brisk walks at 60-70% max HR.'},{t:'Track progress',d:'DEXA scan or calipers for body fat measurement.'}],
+   tip:'Don\'t bulk unless under 15% — gaining fat worsens your face score.'},
+  {id:8,free:false,emoji:'📐',title:'Facial Symmetry',desc:'Balance uneven features naturally',
+   intro:'Minor asymmetry is very common. Muscle balance and posture corrections can visibly improve symmetry.',
+   steps:[{t:'Chew equally both sides',d:'Consciously alternate sides to balance masseter development.'},{t:'Fix head tilt',d:'Foam roller and neck stretches daily.'},{t:'Fix mouth breathing',d:'Mouth tape at night (Myotape).'},{t:'Chin tucks daily',d:'10 reps, 3x/day. Corrects forward head posture.'}],
+   tip:'Use a symmetry app to measure and track changes monthly.'},
+  {id:9,free:false,emoji:'💧',title:'Under-Eye Care',desc:'Eliminate dark circles & puffiness',
+   intro:'Dark circles and under-eye bags are major facial detractors.',
+   steps:[{t:'Sleep 7-9 hours face-up',d:'Back sleeping prevents fluid pooling under eyes.'},{t:'Vitamin K + retinol eye cream',d:'Apply nightly. Strengthens capillary walls.'},{t:'Cold compress morning',d:'Cold spoons for 2 min each morning.'},{t:'Cut sodium & alcohol',d:'Both cause water retention and vascular dilation under eyes.'}],
+   tip:'Caffeine eye cream in the morning provides immediate temporary relief.'},
+  {id:10,free:false,emoji:'🦷',title:'Teeth Optimization',desc:'Brighten your smile by 4 shades',
+   intro:'White, straight teeth massively improve attractiveness and first impressions.',
+   steps:[{t:'Whitening strips',d:'Crest 3DWhitestrips, 30 min daily for 2 weeks.'},{t:'Electric toothbrush',d:'Removes 100% more plaque. Brush 2 min twice daily.'},{t:'Oil pulling 10 min',d:'1 tbsp coconut oil before brushing.'},{t:'Avoid staining drinks',d:'Use a straw for coffee/tea.'}],
+   tip:'Custom whitening trays from a dentist are 5x more effective than strips.'},
+  {id:11,free:false,emoji:'📸',title:'Photography Angles',desc:'Look 2 points better in every photo',
+   intro:'Camera angle, focal length, and lighting dramatically change perceived attractiveness.',
+   steps:[{t:'Camera above eye level',d:'Never below the chin. 10-15 degrees above is ideal.'},{t:'Use portrait mode',d:'Simulates 85-135mm lens, reducing wide-angle distortion.'},{t:'Rembrandt lighting',d:'45 degrees up, 45 degrees to the side.'},{t:'Jaw forward and down',d:'Slightly forward. Eliminates double chin.'}],
+   tip:'Natural window light facing you is the best lighting for photos.'},
+  {id:12,free:false,emoji:'😴',title:'Sleep Optimization',desc:'Look your best every single day',
+   intro:'Sleep is when your body repairs skin collagen. Chronic deprivation measurably reduces attractiveness.',
+   steps:[{t:'7.5-9 hrs consistent schedule',d:'Same bedtime and wake time daily.'},{t:'Cool room 18-20C',d:'Core temperature must drop to initiate sleep.'},{t:'No screens 60 min before bed',d:'Blue light suppresses melatonin.'},{t:'Silk pillowcase',d:'Less friction, reducing sleep creases.'}],
+   tip:'Track sleep stages with Oura ring or Whoop for best results.'}
+];
+
+(function buildGuides(){
+  var grid=$('guidesGrid');
+  GUIDES.forEach(function(g){
+    var el=document.createElement('div');
+    el.className='g-item'+(g.free?'':' locked');
+    el.innerHTML='<div class="g-emoji">'+g.emoji+'</div>'
+      +'<div class="g-info"><div class="g-title">'+g.title+'</div><div class="g-desc">'+g.desc+'</div></div>'
+      +'<div class="g-tag '+(g.free?'tag-free':'tag-pro')+'">'+(g.free?'Free':'PRO')+'</div>'
+      +(g.free?'':'<span class="lock-ic">&#128274;</span>');
+    if(g.free)el.addEventListener('click',function(){openGuide(g);});
+    else el.addEventListener('click',function(){toast('🔒 Upgrade to PRO to unlock this guide');});
+    grid.appendChild(el);
+  });
+})();
+
+function openGuide(g){
+  $('gContent').innerHTML='<div class="g-s-emoji">'+g.emoji+'</div>'
+    +'<div class="g-tag '+(g.free?'tag-free':'tag-pro')+'" style="margin-bottom:10px">'+(g.free?'Free':'PRO')+'</div>'
+    +'<div class="g-s-title">'+g.title+'</div>'
+    +'<div class="g-s-intro">'+g.intro+'</div>'
+    +g.steps.map(function(s,i){return'<div class="g-step"><div class="step-num">'+(i+1)+'</div>'
+      +'<div><div class="step-title">'+s.t+'</div><div class="step-txt">'+s.d+'</div></div></div>';}).join('')
+    +'<div class="g-tip"><div class="g-tip-h">&#128161; Pro Tip</div><p>'+g.tip+'</p></div>';
+  $('gOverlay').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+$('gCloseBtn').addEventListener('click',function(){
+  $('gOverlay').classList.remove('on');
+  document.body.style.overflow='hidden';
+});
+$('gOverlay').addEventListener('click',function(e){
+  if(e.target===$('gOverlay')){$('gOverlay').classList.remove('on');document.body.style.overflow='hidden';}
+});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+</script>
+</body>
+</html>
